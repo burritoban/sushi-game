@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Chef Aria's Sushi Factory 🍣</title>
+<style>
+  :root{
+    --wood:#8a5a33; --wood-dark:#6e4526; --cream:#fff6e9; --paper:#fffdf7;
+    --pink:#ff6b8d; --teal:#2ec4b6; --yellow:#ffcf56; --red:#e8485e;
+    --ink:#3b2f2f; --belt:#4a4a52;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Chalkboard SE","Comic Sans MS","Marker Felt",system-ui,sans-serif;
+    background:linear-gradient(180deg,#ffe8d1 0%,#ffd9e2 55%,#ffe8d1 100%);
+    color:var(--ink); min-height:100vh; display:flex; justify-content:center;
+    user-select:none; -webkit-user-select:none;
+  }
+  #app{width:100%; max-width:560px; padding:10px 12px 24px; position:relative;}
+
+  .screen{display:none; animation:fadein .35s ease;}
+  .screen.on{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font-family:inherit; font-size:20px; font-weight:700; color:#fff;
+    background:linear-gradient(180deg,var(--pink),#f04f75);
+    border:none; border-radius:18px; padding:14px 26px; cursor:pointer;
+    box-shadow:0 5px 0 #c93a5c, 0 8px 14px rgba(0,0,0,.15);
+    transition:transform .08s ease;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 #c93a5c;}
+  .btn.teal{background:linear-gradient(180deg,#3fd9ca,var(--teal)); box-shadow:0 5px 0 #1d9c90,0 8px 14px rgba(0,0,0,.15);}
+  .btn.teal:active{box-shadow:0 1px 0 #1d9c90;}
+  .btn.yellow{background:linear-gradient(180deg,#ffdf85,var(--yellow)); color:#7a5b00; box-shadow:0 5px 0 #d9a92f,0 8px 14px rgba(0,0,0,.15);}
+  .btn.yellow:active{box-shadow:0 1px 0 #d9a92f;}
+  .btn.small{font-size:16px; padding:9px 16px; border-radius:14px;}
+
+  /* ---------- title screen ---------- */
+  #title{text-align:center; padding-top:26px;}
+  .logo-sushi{font-size:72px; animation:bob 2.4s ease-in-out infinite; display:inline-block;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-10px) rotate(4deg);}}
+  h1{font-size:34px; margin:6px 0 2px; color:var(--red); text-shadow:2px 2px 0 #fff;}
+  h1 .aria{color:var(--teal);}
+  .tagline{font-size:15px; color:#8c6f5a; margin:0 0 14px; font-style:italic;}
+  .howto{
+    background:var(--paper); border:3px dashed var(--yellow); border-radius:18px;
+    padding:12px 14px; margin:14px auto; max-width:420px; font-size:15px; text-align:left;
+  }
+  .howto b{color:var(--red);}
+  .howto div{margin:6px 0;}
+  .hiscore{font-size:15px; color:#8c6f5a; margin:10px 0;}
+  .stack{display:flex; flex-direction:column; gap:12px; align-items:center; margin-top:6px;}
+
+  /* ---------- HUD ---------- */
+  #hud{display:flex; align-items:center; gap:8px; padding:8px 0 6px; flex-wrap:wrap;}
+  .chip{
+    background:var(--paper); border-radius:999px; padding:5px 12px; font-size:14px; font-weight:700;
+    box-shadow:0 2px 5px rgba(0,0,0,.12); white-space:nowrap;
+  }
+  .chip.day{background:var(--teal); color:#fff;}
+  #streakChip{background:#ffe1b3; color:#b45a00;}
+  #hud .spacer{flex:1;}
+  .iconbtn{
+    background:var(--paper); border:none; border-radius:999px; width:38px; height:38px;
+    font-size:18px; cursor:pointer; box-shadow:0 2px 5px rgba(0,0,0,.12);
+  }
+
+  /* ---------- shop / conveyor ---------- */
+  #shop{
+    background:linear-gradient(180deg,#fdeccd 0%,#fbe0b8 100%);
+    border-radius:22px; padding:12px 12px 0; overflow:hidden;
+    box-shadow:0 6px 16px rgba(0,0,0,.12); position:relative;
+  }
+  #custRow{display:flex; align-items:flex-start; gap:10px; min-height:150px; padding:6px 2px;}
+  #custBox{text-align:center; width:96px; flex-shrink:0;}
+  #custEmoji{font-size:60px; line-height:1; display:inline-block; transition:transform .3s;}
+  #custEmoji.in{animation:walkin .5s ease;}
+  #custEmoji.happy{animation:hophop .5s ease;}
+  #custEmoji.out{animation:walkout .6s ease forwards;}
+  @keyframes walkin{from{transform:translateX(-90px);opacity:0;} to{transform:none;opacity:1;}}
+  @keyframes walkout{to{transform:translateX(-120px);opacity:0;}}
+  @keyframes hophop{0%,100%{transform:translateY(0);}30%{transform:translateY(-14px);}60%{transform:translateY(0);}80%{transform:translateY(-7px);}}
+  #custName{font-size:13px; font-weight:700; color:#7a5b3d; margin-top:2px;}
+
+  #bubble{
+    flex:1; background:var(--paper); border-radius:16px; padding:9px 12px; position:relative;
+    box-shadow:0 3px 8px rgba(0,0,0,.1); min-height:86px;
+  }
+  #bubble:before{
+    content:""; position:absolute; left:-9px; top:26px;
+    border:10px solid transparent; border-right-color:var(--paper); border-left:none;
+  }
+  #orderName{font-size:16px; font-weight:700; color:var(--red); margin:0 0 6px;}
+  #orderIcons{display:flex; gap:6px; flex-wrap:wrap; align-items:center;}
+  .oIco{position:relative; opacity:.95; transition:transform .15s;}
+  .oIco.got{opacity:.45;}
+  .oIco.got:after{
+    content:"✓"; position:absolute; right:-4px; top:-8px; color:#1d9c90;
+    font-weight:900; font-size:16px; text-shadow:0 0 3px #fff;
+  }
+  #custSay{font-size:14px; color:#8c6f5a; margin-top:6px; min-height:18px;}
+
+  #patWrap{height:12px; background:#e8d5b5; border-radius:999px; margin:2px 2px 8px; overflow:hidden;}
+  #patBar{height:100%; width:100%; border-radius:999px; background:linear-gradient(90deg,#3fd9ca,var(--teal)); transition:width .12s linear;}
+  #patBar.low{background:linear-gradient(90deg,#ffb347,#ff7847);}
+
+  /* conveyor belt */
+  #belt{
+    height:44px; background:var(--belt); position:relative; overflow:hidden;
+    border-top:5px solid #35353b; margin:0 -12px;
+  }
+  #belt .stripes{
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(90deg, transparent 0 34px, rgba(255,255,255,.14) 34px 38px);
+    animation:beltmove 1.2s linear infinite;
+  }
+  @keyframes beltmove{to{background-position:38px 0;}}
+  #beltTrain{position:absolute; top:2px; left:0; white-space:nowrap; font-size:30px; animation:train 14s linear infinite;}
+  @keyframes train{from{transform:translateX(0);} to{transform:translateX(-50%);}}
+  #belt .gear{position:absolute; font-size:16px; bottom:1px; opacity:.7; animation:spin 3s linear infinite; display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* ---------- plate / build ---------- */
+  #kitchen{
+    background:linear-gradient(180deg,var(--wood),var(--wood-dark));
+    border-radius:0 0 22px 22px; margin:0 -0px; padding:10px 12px 14px;
+    margin-left:-12px; margin-right:-12px;
+  }
+  #plateZone{min-height:118px; display:flex; align-items:flex-end; justify-content:center; position:relative;}
+  #stack{display:flex; flex-direction:column-reverse; align-items:center; gap:3px; padding-bottom:4px; min-height:84px; justify-content:flex-start;}
+  #stack.shake{animation:shake .45s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-9px);}40%{transform:translateX(9px);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+  .layer{animation:plop .22s ease;}
+  @keyframes plop{from{transform:scale(.3) translateY(-18px); opacity:0;} to{transform:none; opacity:1;}}
+  #plate{
+    width:190px; height:16px; background:linear-gradient(180deg,#fff,#dfe7ea);
+    border-radius:50%/60%; box-shadow:0 4px 6px rgba(0,0,0,.3);
+  }
+  #plateHint{position:absolute; top:6px; left:0; right:0; text-align:center; color:#e8d5b5; font-size:14px; pointer-events:none;}
+
+  /* ---------- ingredient icons (CSS-drawn + emoji) ---------- */
+  .ico{display:inline-block; border-radius:9px; vertical-align:middle; box-shadow:inset 0 -2px 3px rgba(0,0,0,.12);}
+  .ico.emoji{box-shadow:none; border-radius:0; line-height:1; text-align:center;}
+  .ico.rice{background:radial-gradient(circle at 25% 30%, #fff 3px, transparent 3.5px),radial-gradient(circle at 65% 60%, #fff 3px, transparent 3.5px),radial-gradient(circle at 45% 25%, #fff 2.5px, transparent 3px),radial-gradient(circle at 80% 30%, #fff 2.5px, transparent 3px),radial-gradient(circle at 30% 70%, #fff 2.5px, transparent 3px),#f3ecdc; border:1.5px solid #e5dcc4;}
+  .ico.nori{background:linear-gradient(135deg,#1f4023,#132b16); border:1.5px solid #0d1f10;}
+  .ico.salmon{background:repeating-linear-gradient(115deg, rgba(255,255,255,.65) 0 3px, transparent 3px 11px), linear-gradient(135deg,#ffa06b,#ff7e45); border:1.5px solid #e8693a;}
+  .ico.tuna{background:linear-gradient(135deg,#f26178,#d63652); border:1.5px solid #b52a42;}
+  .ico.egg{background:linear-gradient(180deg,#ffe08a 55%,#f6b73c 55%); border:1.5px solid #dfa32e;}
+  .ico.roe{background:radial-gradient(circle at 30% 35%, #ffb347 5px, transparent 5.5px),radial-gradient(circle at 68% 40%, #ffb347 5px, transparent 5.5px),radial-gradient(circle at 48% 70%, #ffb347 5px, transparent 5.5px),#ff8412; border:1.5px solid #e06f0a;}
+
+  /* ---------- ingredient buttons ---------- */
+  #ingGrid{display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:10px;}
+  .ingBtn{
+    background:var(--cream); border:none; border-radius:14px; padding:8px 2px 6px;
+    display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer;
+    box-shadow:0 3px 0 #d9c6a8; transition:transform .07s;
+    font-family:inherit;
+  }
+  .ingBtn:active{transform:translateY(3px); box-shadow:0 0 0 #d9c6a8;}
+  .ingBtn .nm{font-size:11px; font-weight:700; color:#7a5b3d;}
+  #actionRow{display:flex; gap:10px; margin-top:12px;}
+  #serveBtn{flex:1.6;}
+  #clearBtn{flex:1;}
+  #serveBtn.ready{animation:pulse 0.9s ease infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+
+  /* ---------- floating score ---------- */
+  .floatScore{
+    position:absolute; font-size:26px; font-weight:900; color:#1d9c90; text-shadow:2px 2px 0 #fff;
+    pointer-events:none; animation:floatup 1s ease forwards; z-index:5; left:50%; transform:translateX(-50%);
+  }
+  @keyframes floatup{from{opacity:1; top:40px;} to{opacity:0; top:-30px;}}
+
+  /* ---------- overlays (cards, book) ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(59,47,47,.55); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .overlay.on{display:flex;}
+  .card{
+    background:var(--paper); border-radius:24px; padding:26px 22px; max-width:400px; width:100%;
+    text-align:center; box-shadow:0 14px 40px rgba(0,0,0,.35);
+    animation:cardpop .4s cubic-bezier(.2,1.6,.4,1);
+    border:5px solid var(--yellow); position:relative;
+  }
+  .card.joke{border-color:var(--pink);}
+  .card.fact{border-color:var(--teal);}
+  @keyframes cardpop{from{transform:scale(.4) rotate(-8deg); opacity:0;} to{transform:none; opacity:1;}}
+  .cardTag{
+    display:inline-block; font-size:13px; font-weight:900; letter-spacing:1px; color:#fff;
+    padding:4px 14px; border-radius:999px; margin-bottom:12px;
+  }
+  .card.joke .cardTag{background:var(--pink);}
+  .card.fact .cardTag{background:var(--teal);}
+  .cardBody{font-size:20px; line-height:1.4; margin:6px 0 18px;}
+  .punch{color:var(--red); font-weight:900; display:none; margin-top:10px; animation:fadein .3s;}
+  .punch.show{display:block;}
+  .cardBtns{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+
+  /* ---------- book ---------- */
+  #bookCard{max-height:80vh; overflow-y:auto; text-align:left;}
+  #bookCard h2{text-align:center; color:var(--red); margin:0 0 4px;}
+  #bookSub{text-align:center; font-size:14px; color:#8c6f5a; margin:0 0 14px;}
+  .bookItem{background:#fff; border-radius:14px; padding:10px 12px; margin:8px 0; font-size:15px; box-shadow:0 2px 5px rgba(0,0,0,.08); border-left:6px solid var(--teal);}
+  .bookItem.joke{border-left-color:var(--pink);}
+  .bookItem.locked{opacity:.55; font-style:italic; border-left-color:#c9b89a;}
+  .bookItem b{display:block; font-size:12px; letter-spacing:.5px; margin-bottom:2px;}
+  .bookItem.joke b{color:var(--pink);}
+  .bookItem.fact b{color:var(--teal);}
+  #bookClose{display:block; margin:14px auto 0;}
+
+  /* ---------- day intro / results ---------- */
+  .bigscreen{text-align:center; padding-top:40px;}
+  .bigscreen .bigEmoji{font-size:80px; display:inline-block; animation:bob 2.2s ease-in-out infinite;}
+  .bigscreen h2{font-size:30px; color:var(--red); margin:8px 0 4px;}
+  .bigscreen p{font-size:17px; color:#7a5b3d; max-width:380px; margin:8px auto;}
+  .stars{font-size:46px; letter-spacing:6px; margin:10px 0;}
+  .statline{font-size:18px; margin:4px 0;}
+
+  /* ---------- confetti ---------- */
+  .confetti{position:fixed; top:-14px; z-index:80; font-size:0; width:10px; height:14px; border-radius:3px; pointer-events:none; animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);}}
+
+  footer{text-align:center; font-size:12px; color:#b08d6e; margin-top:18px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TITLE ============ -->
+  <div id="title" class="screen on">
+    <span class="logo-sushi">🍣</span>
+    <h1>Chef <span class="aria">Aria's</span><br>Sushi Factory</h1>
+    <p class="tagline">"Rice to meet you!" — this game, probably</p>
+    <div class="howto">
+      <div>1️⃣ &nbsp;A customer rolls up and orders sushi</div>
+      <div>2️⃣ &nbsp;<b>Tap the ingredients</b> shown in their bubble to build it</div>
+      <div>3️⃣ &nbsp;Ring the bell to <b>Serve!</b> 🛎️</div>
+      <div>🎁 &nbsp;Every 3 orders you unlock a <b>Dad Joke</b> or <b>Fun Fact</b> card!</div>
+    </div>
+    <div class="hiscore" id="hiscoreLine"></div>
+    <div class="stack">
+      <button class="btn" id="startBtn">▶️ &nbsp;Start Day 1</button>
+      <button class="btn teal small" id="titleBookBtn">📖 Joke &amp; Fact Book</button>
+    </div>
+  </div>
+
+  <!-- ============ DAY INTRO ============ -->
+  <div id="dayIntro" class="screen bigscreen">
+    <span class="bigEmoji" id="diEmoji">🌅</span>
+    <h2 id="diTitle">Day 1</h2>
+    <p id="diText"></p>
+    <button class="btn" id="diBtn">Let's roll! 🍙</button>
+  </div>
+
+  <!-- ============ GAME ============ -->
+  <div id="game" class="screen">
+    <div id="hud">
+      <span class="chip day" id="dayChip">Day 1</span>
+      <span class="chip">⭐ <span id="scoreVal">0</span></span>
+      <span class="chip" id="streakChip">🔥 x0</span>
+      <span class="spacer"></span>
+      <button class="iconbtn" id="bookBtn" title="Joke & Fact Book">📖</button>
+      <button class="iconbtn" id="muteBtn" title="Sound">🔊</button>
+    </div>
+
+    <div id="shop">
+      <div id="custRow">
+        <div id="custBox">
+          <span id="custEmoji">🐱</span>
+          <div id="custName">Mochi</div>
+        </div>
+        <div id="bubble">
+          <p id="orderName">Salmon Nigiri</p>
+          <div id="orderIcons"></div>
+          <div id="custSay"></div>
+        </div>
+      </div>
+      <div id="patWrap"><div id="patBar"></div></div>
+      <div id="belt">
+        <div class="stripes"></div>
+        <div id="beltTrain"></div>
+        <span class="gear" style="left:8px;">⚙️</span>
+        <span class="gear" style="right:8px; animation-direction:reverse;">⚙️</span>
+      </div>
+      <div id="kitchen">
+        <div id="plateZone">
+          <div id="plateHint">Tap ingredients to build! 👇</div>
+          <div>
+            <div id="stack"></div>
+            <div id="plate"></div>
+          </div>
+        </div>
+        <div id="ingGrid"></div>
+        <div id="actionRow">
+          <button class="btn teal" id="serveBtn">🛎️ Serve!</button>
+          <button class="btn yellow small" id="clearBtn">🗑️ Start Over</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ DAY END ============ -->
+  <div id="dayEnd" class="screen bigscreen">
+    <span class="bigEmoji" id="deEmoji">🌙</span>
+    <h2 id="deTitle">Day 1 complete!</h2>
+    <div class="stars" id="deStars"></div>
+    <div class="statline" id="deServed"></div>
+    <div class="statline" id="deScore"></div>
+    <p id="deMsg"></p>
+    <div class="stack">
+      <button class="btn" id="deNextBtn">Next Day ➡️</button>
+      <button class="btn teal small" id="deBookBtn">📖 Joke &amp; Fact Book</button>
+    </div>
+  </div>
+
+  <!-- ============ WIN ============ -->
+  <div id="win" class="screen bigscreen">
+    <span class="bigEmoji">🏆</span>
+    <h2>SUSHI MASTER ARIA!</h2>
+    <p>You ran the whole sushi factory for 3 days.<br>The customers are telling everyone about you!</p>
+    <div class="statline" id="winScore"></div>
+    <div class="statline" id="winCards"></div>
+    <p style="font-style:italic;">"I'm so proud of you, I'm on a roll!" — Dad</p>
+    <div class="stack">
+      <button class="btn" id="freePlayBtn">🎉 Free Play (keep cooking!)</button>
+      <button class="btn teal small" id="winBookBtn">📖 Joke &amp; Fact Book</button>
+      <button class="btn yellow small" id="winHomeBtn">🏠 Title Screen</button>
+    </div>
+  </div>
+
+  <!-- ============ CARD OVERLAY ============ -->
+  <div class="overlay" id="cardOverlay">
+    <div class="card" id="cardBox">
+      <span class="cardTag" id="cardTag">DAD JOKE ALERT 🚨</span>
+      <div class="cardBody" id="cardBody"></div>
+      <div class="cardBtns" id="cardBtns"></div>
+    </div>
+  </div>
+
+  <!-- ============ BOOK OVERLAY ============ -->
+  <div class="overlay" id="bookOverlay">
+    <div class="card" id="bookCard">
+      <h2>📖 Aria's Joke &amp; Fact Book</h2>
+      <p id="bookSub"></p>
+      <div id="bookList"></div>
+      <button class="btn small" id="bookClose">Back</button>
+    </div>
+  </div>
+
+  <footer>Made with ❤️ (and extra wasabi) for Aria</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= DATA ================= */
+const ING = {
+  rice:    {name:"Rice",     css:"rice"},
+  nori:    {name:"Nori",     css:"nori"},
+  salmon:  {name:"Salmon",   css:"salmon"},
+  tuna:    {name:"Tuna",     css:"tuna"},
+  egg:     {name:"Egg",      css:"egg"},
+  roe:     {name:"Roe",      css:"roe"},
+  avocado: {name:"Avocado",  emoji:"🥑"},
+  cucumber:{name:"Cucumber", emoji:"🥒"},
+  shrimp:  {name:"Shrimp",   emoji:"🍤"},
+  crab:    {name:"Crab",     emoji:"🦀"},
+};
+const ING_ORDER = ["rice","nori","salmon","tuna","egg","roe","avocado","cucumber","shrimp","crab"];
+
+const RECIPES = [
+  {name:"Salmon Nigiri",        ings:["rice","salmon"],                        lvl:1},
+  {name:"Tuna Nigiri",          ings:["rice","tuna"],                          lvl:1},
+  {name:"Shrimp Nigiri (Ebi)",  ings:["rice","shrimp"],                        lvl:1},
+  {name:"Sweet Egg (Tamago)",   ings:["rice","egg"],                           lvl:1},
+  {name:"Cucumber Roll",        ings:["nori","rice","cucumber"],               lvl:2},
+  {name:"Avocado Roll",         ings:["nori","rice","avocado"],                lvl:2},
+  {name:"Tuna Roll (Tekka)",    ings:["nori","rice","tuna"],                   lvl:2},
+  {name:"Roe Boat (Gunkan)",    ings:["nori","rice","roe"],                    lvl:2},
+  {name:"California Roll",      ings:["nori","rice","crab","avocado"],         lvl:3},
+  {name:"Salmon Avocado Roll",  ings:["nori","rice","salmon","avocado"],       lvl:3},
+  {name:"The CRUNCH Roll",      ings:["nori","rice","shrimp","cucumber"],      lvl:3},
+  {name:"Rainbow Roll",         ings:["nori","rice","salmon","tuna","avocado"],lvl:4},
+];
+
+const CUSTOMERS = [
+  {e:"🐱",n:"Mochi"},{e:"🐼",n:"Bamboo"},{e:"🦊",n:"Kiko"},{e:"🐸",n:"Hop"},
+  {e:"🐙",n:"Inky"},{e:"🦖",n:"Rex"},{e:"🐧",n:"Pip"},{e:"🐹",n:"Nibbles"},
+  {e:"🦉",n:"Professor Hoot"},{e:"🐢",n:"Sheldon"},{e:"🐨",n:"Kona"},{e:"🦈",n:"Chompers"},
+];
+
+const HAPPY = [
+  "Oishii! (That means yummy!) 😋","5 stars, Chef Aria! ⭐","Best sushi EVER!","You rock and ROLL! 🎸",
+  "Whoa, so fast!","My compliments to the chef!","I'm telling all my friends!","Sushi perfection! 💯",
+];
+
+const JOKES = [
+  {q:"What did the sushi say to the bee?", a:"WasaBEE! 🐝"},
+  {q:"What do you call a fish with no eyes?", a:"A fsh! 🐟"},
+  {q:"Why did the crab never share his sushi?", a:"Because he was a little SHELLFISH! 🦀"},
+  {q:"Where do fish keep their money?", a:"In the river BANK! 💰"},
+  {q:"Why don't fish do well on school tests?", a:"Because they work below C level! 🌊"},
+  {q:"How do shellfish get to the hospital?", a:"In a CLAM-bulance! 🚑"},
+  {q:"What do you call sushi that costs way too much?", a:"A raw deal! 💸"},
+  {q:"Why was the sushi chef so relaxed?", a:"She learned to just roll with it! 🍙"},
+  {q:"What's a sushi's favorite kind of game?", a:"ROLL-playing games! 🎲"},
+  {q:"How does a squid go into battle?", a:"Well-armed! 🐙"},
+];
+
+const FACTS = [
+  "\"Sushi\" actually means \"sour rice\" — not raw fish! It's named after the special vinegar rice.",
+  "Conveyor-belt sushi was invented in 1958 by Yoshiaki Shiraishi, who got the idea from watching bottles ride a conveyor belt in a beer factory. Real-life engineering!",
+  "Most green \"wasabi\" in restaurants is actually horseradish with green coloring. Real wasabi is one of the hardest plants in the world to grow!",
+  "In Japan, training to be a master sushi chef (an \"itamae\") can take 10 YEARS — and you spend the first years mostly learning to cook rice perfectly.",
+  "The California Roll was invented in North America, not Japan!",
+  "Nori seaweed is farmed on giant nets in the ocean, then pressed and dried into flat sheets — almost exactly like making paper.",
+  "It's totally OK to eat sushi with your fingers — that's actually the traditional way!",
+  "A single bluefin tuna once sold for more than THREE MILLION DOLLARS at a fish auction in Tokyo.",
+  "Sushi rice is extra sticky because short-grain rice is packed with a starch that works like natural glue.",
+  "Tamago (sweet egg sushi) was the ultimate chef test — customers used to order it FIRST to judge how good the chef was!",
+];
+
+// Cards alternate joke, fact, joke, fact...
+const CARDS = [];
+for (let i = 0; i < JOKES.length; i++) {
+  CARDS.push({type:"joke", ...JOKES[i]});
+  CARDS.push({type:"fact", txt:FACTS[i]});
+}
+
+const DAYS = [
+  {n:6, patience:30, lvls:[1,2], intro:"Grand opening! Keep the orders simple and the customers smiling.", emoji:"🌅"},
+  {n:7, patience:25, lvls:[2,3], intro:"Word is spreading! The conveyor belt is speeding up and the rolls are getting bigger.", emoji:"📣"},
+  {n:8, patience:20, lvls:[3,4], intro:"THE SUSHI RUSH! Everyone in town wants Chef Aria's famous rolls. You've got this!", emoji:"🔥"},
+];
+const FREEPLAY = {n:Infinity, patience:22, lvls:[1,4], intro:"", emoji:"🎉"};
+
+/* ================= STATE ================= */
+const S = {
+  day:0, dayCfg:null, freePlay:false,
+  score:0, streak:0, servedToday:0, custIdx:0, totalServed:0,
+  build:[], recipe:null, customer:null,
+  patience:0, patienceMax:1, paused:false, active:false,
+  cardsUnlocked:0, hiscore:0, muted:false,
+};
+try {
+  S.hiscore = +(localStorage.getItem("sushiHigh") || 0);
+  S.cardsUnlocked = Math.min(+(localStorage.getItem("sushiCards") || 0), CARDS.length);
+  S.muted = localStorage.getItem("sushiMute") === "1";
+} catch(e) {}
+
+function save(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+/* ================= SOUND ================= */
+let AC = null;
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(freq, dur, type, vol, delay){
+  const c = ac(); if(!c || S.muted) return;
+  const t = c.currentTime + (delay||0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type||"sine"; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(vol||0.12, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+const sfx = {
+  tap(){ tone(520,0.07,"square",0.06); },
+  add(){ tone(440,0.08,"sine",0.12); tone(660,0.1,"sine",0.1,0.05); },
+  good(){ tone(659,0.12,"sine",0.14); tone(784,0.12,"sine",0.14,0.09); tone(1047,0.22,"sine",0.14,0.18); },
+  ding(){ tone(880,0.35,"triangle",0.15); tone(1320,0.45,"triangle",0.08,0.02); },
+  bad(){ tone(220,0.2,"sawtooth",0.07); tone(165,0.3,"sawtooth",0.07,0.12); },
+  card(){ [880,1109,1319,1760].forEach((f,i)=>tone(f,0.14,"sine",0.11,i*0.07)); },
+  bye(){ tone(392,0.18,"sine",0.1); tone(294,0.3,"sine",0.1,0.15); },
+};
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+function icoHTML(key, px){
+  const ing = ING[key];
+  if (ing.emoji) return `<span class="ico emoji" style="font-size:${px}px;width:${px+4}px;">${ing.emoji}</span>`;
+  return `<span class="ico ${ing.css}" style="width:${px+8}px;height:${px}px;"></span>`;
+}
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));
+  $(id).classList.add("on");
+}
+
+/* ================= BUILD UI ================= */
+function buildIngGrid(){
+  $("ingGrid").innerHTML = ING_ORDER.map(k =>
+    `<button class="ingBtn" data-k="${k}">${icoHTML(k,26)}<span class="nm">${ING[k].name}</span></button>`
+  ).join("");
+  $("ingGrid").querySelectorAll(".ingBtn").forEach(b=>{
+    b.addEventListener("click", ()=> addIng(b.dataset.k));
+  });
+}
+
+/* ================= GAME FLOW ================= */
+function startDay(dayIdx){
+  S.day = dayIdx; S.freePlay = false; S.dayCfg = DAYS[dayIdx];
+  S.servedToday = 0; S.custIdx = 0;
+  if (dayIdx===0){ S.score = 0; S.streak = 0; }
+  const d = S.dayCfg;
+  $("diEmoji").textContent = d.emoji;
+  $("diTitle").textContent = "Day " + (dayIdx+1) + " of 3";
+  $("diText").textContent = d.intro;
+  show("dayIntro");
+}
+function startFreePlay(){
+  S.freePlay = true; S.dayCfg = FREEPLAY; S.servedToday = 0; S.custIdx = 0;
+  beginService();
+}
+function beginService(){
+  $("dayChip").textContent = S.freePlay ? "🎉 Free Play" : ("Day " + (S.day+1) + "/3");
+  updateHUD();
+  show("game");
+  nextCustomer();
+}
+function updateHUD(){
+  $("scoreVal").textContent = S.score;
+  $("streakChip").textContent = "🔥 x" + S.streak;
+}
+
+function pickRecipe(){
+  const [lo,hi] = S.dayCfg.lvls;
+  const pool = RECIPES.filter(r => r.lvl>=lo && r.lvl<=hi);
+  let r = rand(pool);
+  if (S.recipe && pool.length>1) while (r.name===S.recipe.name) r = rand(pool);
+  return r;
+}
+
+function nextCustomer(){
+  S.build = []; renderStack();
+  S.recipe = pickRecipe();
+  S.customer = rand(CUSTOMERS);
+  S.active = true; S.paused = false;
+  S.patienceMax = S.dayCfg.patience; S.patience = S.patienceMax;
+
+  $("custEmoji").textContent = S.customer.e;
+  $("custEmoji").className = "in";
+  $("custName").textContent = S.customer.n;
+  $("orderName").textContent = "1 " + S.recipe.name + ", please!";
+  $("orderIcons").innerHTML = S.recipe.ings.map(k =>
+    `<span class="oIco" data-k="${k}">${icoHTML(k,24)}</span>`).join("");
+  $("custSay").textContent = rand(["Hi Chef Aria!","I'm SO hungry!","Heard this place is great!","Yay, my turn!"]);
+  $("plateHint").style.display = "block";
+  updateChecks();
+}
+
+function addIng(k){
+  if (!S.active) return;
+  sfx.add();
+  S.build.push(k);
+  renderStack();
+  updateChecks();
+  $("plateHint").style.display = "none";
+}
+function renderStack(){
+  $("stack").innerHTML = S.build.map(k =>
+    `<span class="layer">${icoHTML(k, ING[k].emoji ? 30 : 22).replace('width:'+(22+8), 'width:'+120)}</span>`
+  ).join("");
+  // wide slabs for CSS ingredients:
+  $("stack").querySelectorAll(".ico:not(.emoji)").forEach(el=>{ el.style.width="120px"; el.style.height="20px"; });
+}
+function updateChecks(){
+  const remaining = [...S.build];
+  let complete = S.build.length === S.recipe.ings.length;
+  $("orderIcons").querySelectorAll(".oIco").forEach(el=>{
+    const i = remaining.indexOf(el.dataset.k);
+    if (i>-1){ remaining.splice(i,1); el.classList.add("got"); }
+    else { el.classList.remove("got"); complete = false; }
+  });
+  if (remaining.length) complete = false;
+  $("serveBtn").classList.toggle("ready", complete && S.active);
+}
+
+function serve(){
+  if (!S.active) return;
+  sfx.tap();
+  const need = [...S.recipe.ings].sort();
+  const got = [...S.build].sort();
+  const ok = need.length===got.length && need.every((x,i)=>x===got[i]);
+  if (ok) serveSuccess();
+  else {
+    sfx.bad();
+    S.streak = 0; updateHUD();
+    $("stack").classList.remove("shake"); void $("stack").offsetWidth; $("stack").classList.add("shake");
+    $("custSay").textContent = rand([
+      "Hmm, that's not quite my order! 😅","Close! Check my bubble again 👀","Almost! Try 🗑️ and rebuild!"
+    ]);
+  }
+}
+function serveSuccess(){
+  S.active = false;
+  sfx.ding(); setTimeout(()=>sfx.good(), 150);
+  S.streak++; S.servedToday++; S.totalServed++;
+  const timeBonus = Math.round((S.patience/S.patienceMax)*10)*5;
+  const pts = 100 + timeBonus + S.streak*10;
+  S.score += pts; updateHUD();
+  $("custEmoji").className = "happy";
+  $("custSay").textContent = rand(HAPPY);
+  floatScore("+"+pts);
+  confetti(14);
+
+  const unlockCard = (S.totalServed % 3 === 0) && S.cardsUnlocked < CARDS.length;
+  setTimeout(()=>{
+    $("custEmoji").className = "out"; sfx.bye();
+    setTimeout(()=>{
+      if (unlockCard) showCard(S.cardsUnlocked, true);
+      else afterCustomer();
+    }, 550);
+  }, 1100);
+}
+function customerTimeout(){
+  S.active = false;
+  sfx.bye();
+  S.streak = 0; updateHUD();
+  $("custSay").textContent = rand(["Oops, gotta go! ⏰","Maybe next time!","My bus is here! 🚌"]);
+  $("custEmoji").className = "out";
+  setTimeout(afterCustomer, 900);
+}
+function afterCustomer(){
+  S.custIdx++;
+  if (!S.freePlay && S.custIdx >= S.dayCfg.n) endDay();
+  else nextCustomer();
+}
+
+function endDay(){
+  const n = S.dayCfg.n, served = S.servedToday;
+  const stars = served >= n ? 3 : served >= n-2 ? 2 : 1;
+  $("deEmoji").textContent = "🌙";
+  $("deTitle").textContent = "Day " + (S.day+1) + " complete!";
+  $("deStars").textContent = "⭐".repeat(stars) + "☆".repeat(3-stars);
+  $("deServed").textContent = `Happy customers: ${served} / ${n}`;
+  $("deScore").textContent = `Score so far: ${S.score}`;
+  $("deMsg").textContent = stars===3 ? "PERFECT DAY! The whole town is talking about you! 🎉"
+    : stars===2 ? "Great shift, Chef! Tomorrow will be even better!"
+    : "Every master chef started somewhere — tomorrow's a new day!";
+  $("deNextBtn").textContent = S.day+1 < DAYS.length ? ("Start Day " + (S.day+2) + " ➡️") : "See your prize! 🏆";
+  if (S.score > S.hiscore){ S.hiscore = S.score; save("sushiHigh", S.hiscore); }
+  if (stars===3) confetti(30);
+  show("dayEnd");
+}
+function winScreen(){
+  $("winScore").textContent = "🌟 Final score: " + S.score;
+  $("winCards").textContent = "📖 Cards collected: " + S.cardsUnlocked + " / " + CARDS.length;
+  if (S.score > S.hiscore){ S.hiscore = S.score; save("sushiHigh", S.hiscore); }
+  confetti(45);
+  show("win");
+}
+
+/* ================= PATIENCE TIMER ================= */
+setInterval(()=>{
+  if (!S.active || S.paused) return;
+  S.patience -= 0.1;
+  const pct = Math.max(0, S.patience/S.patienceMax*100);
+  $("patBar").style.width = pct + "%";
+  $("patBar").classList.toggle("low", pct < 35);
+  if (S.patience <= 0) customerTimeout();
+}, 100);
+
+/* ================= CARDS & BOOK ================= */
+function showCard(idx, isNew){
+  const card = CARDS[idx];
+  S.paused = true;
+  if (isNew){ S.cardsUnlocked = idx+1; save("sushiCards", S.cardsUnlocked); sfx.card(); }
+  const box = $("cardBox");
+  box.className = "card " + card.type;
+  if (card.type === "joke"){
+    $("cardTag").textContent = "🚨 DAD JOKE ALERT 🚨";
+    $("cardBody").innerHTML = card.q + `<div class="punch" id="punchLine">${card.a}</div>`;
+    $("cardBtns").innerHTML = `<button class="btn small" id="revealBtn">Tell me! 🥁</button>`;
+    $("revealBtn").onclick = ()=>{
+      sfx.tap();
+      $("punchLine").classList.add("show");
+      $("cardBtns").innerHTML =
+        `<button class="btn small" id="haBtn">😂 HA!</button>
+         <button class="btn yellow small" id="groanBtn">🙄 Daaaad!</button>`;
+      $("haBtn").onclick = closeCard; $("groanBtn").onclick = closeCard;
+    };
+  } else {
+    $("cardTag").textContent = "🤓 FUN FACT #" + (Math.floor(idx/2)+1);
+    $("cardBody").textContent = card.txt;
+    $("cardBtns").innerHTML = `<button class="btn teal small" id="whoaBtn">WHOA! 🤯</button>`;
+    $("whoaBtn").onclick = closeCard;
+  }
+  $("cardOverlay").classList.add("on");
+}
+function closeCard(){
+  sfx.tap();
+  $("cardOverlay").classList.remove("on");
+  S.paused = false;
+  if ($("game").classList.contains("on")) afterCustomer();
+}
+
+let bookReturnPause = false;
+function openBook(){
+  sfx.tap();
+  bookReturnPause = S.paused; S.paused = true;
+  $("bookSub").textContent = S.cardsUnlocked
+    ? `You've collected ${S.cardsUnlocked} of ${CARDS.length} cards!`
+    : "Serve sushi to collect dad jokes & fun facts!";
+  $("bookList").innerHTML = CARDS.map((c,i)=>{
+    if (i >= S.cardsUnlocked)
+      return `<div class="bookItem locked">🔒 ??? — keep serving sushi to unlock!</div>`;
+    if (c.type==="joke")
+      return `<div class="bookItem joke"><b>😜 DAD JOKE #${Math.floor(i/2)+1}</b>${c.q}<br>👉 <i>${c.a}</i></div>`;
+    return `<div class="bookItem fact"><b>🤓 FUN FACT #${Math.floor(i/2)+1}</b>${c.txt}</div>`;
+  }).join("");
+  $("bookOverlay").classList.add("on");
+}
+function closeBook(){
+  sfx.tap();
+  $("bookOverlay").classList.remove("on");
+  S.paused = bookReturnPause;
+}
+
+/* ================= FX ================= */
+function floatScore(txt){
+  const el = document.createElement("span");
+  el.className = "floatScore"; el.textContent = txt;
+  $("plateZone").appendChild(el);
+  setTimeout(()=>el.remove(), 1100);
+}
+const CONF_COLORS = ["#ff6b8d","#2ec4b6","#ffcf56","#e8485e","#7ac74f","#5aa9e6"];
+function confetti(n){
+  for (let i=0;i<n;i++){
+    const el = document.createElement("div");
+    el.className = "confetti";
+    el.style.left = Math.random()*100 + "vw";
+    el.style.background = rand(CONF_COLORS);
+    el.style.animationDuration = (1.6 + Math.random()*1.4) + "s";
+    el.style.animationDelay = (Math.random()*0.4) + "s";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 3600);
+  }
+}
+
+/* ================= BELT DECOR ================= */
+(function(){
+  const plates = "🍣 🍙 🍥 🍡 🥟 🍤 🍘 🍣 🍙 🍥 🍡 🥟 🍤 🍘 ";
+  $("beltTrain").textContent = plates + plates; // doubled for seamless loop
+})();
+
+/* ================= WIRE UP ================= */
+buildIngGrid();
+$("hiscoreLine").textContent = S.hiscore ? ("🏅 High score: " + S.hiscore) : "";
+$("muteBtn").textContent = S.muted ? "🔇" : "🔊";
+
+$("startBtn").onclick = ()=>{ sfx.tap(); startDay(0); };
+$("diBtn").onclick = ()=>{ sfx.tap(); beginService(); };
+$("serveBtn").onclick = serve;
+$("clearBtn").onclick = ()=>{ if(!S.active) return; sfx.tap(); S.build=[]; renderStack(); updateChecks(); };
+$("deNextBtn").onclick = ()=>{
+  sfx.tap();
+  if (S.day+1 < DAYS.length) startDay(S.day+1);
+  else winScreen();
+};
+$("freePlayBtn").onclick = ()=>{ sfx.tap(); startFreePlay(); };
+$("winHomeBtn").onclick = ()=>{ sfx.tap(); $("hiscoreLine").textContent = S.hiscore ? ("🏅 High score: " + S.hiscore) : ""; show("title"); };
+$("muteBtn").onclick = ()=>{
+  S.muted = !S.muted; save("sushiMute", S.muted ? "1":"0");
+  $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
+};
+$("bookBtn").onclick = openBook;
+$("titleBookBtn").onclick = openBook;
+$("deBookBtn").onclick = openBook;
+$("winBookBtn").onclick = openBook;
+$("bookClose").onclick = closeBook;
+</script>
+</body>
+</html>
